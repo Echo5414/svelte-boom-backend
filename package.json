@@ -7,6 +7,7 @@
     "build": "cross-env ENV_PATH=.env.production strapi build",
     "deploy": "strapi deploy",
     "develop": "cross-env ENV_PATH=.env.development strapi develop",
+    "export": "cross-env ENV_PATH=.env.production strapi export",
     "transfer": "cross-env ENV_PATH=.env.production strapi transfer",
     "start": "cross-env ENV_PATH=.env.production strapi start",
     "strapi": "strapi"
