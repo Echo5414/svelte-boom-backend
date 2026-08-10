@@ -19,9 +19,10 @@ export default [
     config: {
       origin: [
         process.env.FRONTEND_URL,
+        'https://www.nades.app',
         'https://steamcommunity.com',
         process.env.BACKEND_URL
-      ],
+      ].filter(Boolean),
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'],
       headers: [
