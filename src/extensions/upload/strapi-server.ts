@@ -547,74 +547,56 @@ export default (plugin: StrapiUploadPlugin) => {
     };
   }
 
-  // Create a new content-api controller
-  plugin.controllers['content-api'] = {
-    ...plugin.controllers['content-api'],
-    
-    // Upload method for POST /
-    upload: async (ctx: Context, next: () => Promise<any>) => {
-      try {
-        debugLog('API upload intercepted:', {
-          url: ctx.url,
-          body: ctx.request.body,
-          files: ctx.request.files?.files ? formatFileInfo(ctx.request.files.files) : null
-        });
+  // Wrap the content-api controller factory so Strapi 5 built-in handlers (e.g. findPage, find, findOne, destroy) are preserved
+  const originalContentApi: any = plugin.controllers['content-api'];
+  (plugin.controllers as any)['content-api'] = ({ strapi: strapiInstance }: { strapi: Core.Strapi }) => {
+    const baseController =
+      typeof originalContentApi === 'function'
+        ? originalContentApi({ strapi: strapiInstance })
+        : originalContentApi;
 
-        const files = ctx.request.files?.files 
-          ? Array.isArray(ctx.request.files.files)
-            ? ctx.request.files.files
-            : [ctx.request.files.files]
-          : [];
+    return {
+      ...baseController,
 
-        const uploadService = strapi.plugin('upload').service('upload');
-        const fileInfo = JSON.parse(ctx.request.body.fileInfo || '{}');
+      // Upload method for POST /
+      upload: async (ctx: Context, next: () => Promise<any>) => {
+        try {
+          debugLog('API upload intercepted:', {
+            url: ctx.url,
+            body: ctx.request.body,
+            files: ctx.request.files?.files ? formatFileInfo(ctx.request.files.files) : null
+          });
 
-        // First, let Strapi handle the normal upload
-        const result = await uploadService.upload({
-          data: fileInfo,
-          files: files
-        });
+          const files = ctx.request.files?.files 
+            ? Array.isArray(ctx.request.files.files)
+              ? ctx.request.files.files
+              : [ctx.request.files.files]
+            : [];
 
-        debugLog('API upload result:', result);
-        const uploadedFiles = Array.isArray(result) ? result : [result];
+          const uploadService = strapiInstance.plugin('upload').service('upload');
+          const fileInfo = JSON.parse(ctx.request.body.fileInfo || '{}');
 
-        // Then convert to WebP (this will use the original path)
-        await processAPIUploadFiles(uploadedFiles, ctx);
-        
-        debugLog('API upload completed:', uploadedFiles);
-        ctx.body = result;
-        return result;
-      } catch (error) {
-        console.error('API upload error:', error);
-        throw error;
-      }
-    },
+          // First, let Strapi handle the normal upload
+          const result = await uploadService.upload({
+            data: fileInfo,
+            files: files
+          });
 
-    // Find method for GET /files
-    find: async (ctx: Context) => {
-      const uploadService = strapi.plugin('upload').service('upload');
-      const files = await uploadService.find(ctx.query);
-      ctx.body = files;
-      return files;
-    },
+          debugLog('API upload result:', result);
+          const uploadedFiles = Array.isArray(result) ? result : [result];
 
-    // FindOne method for GET /files/:id
-    findOne: async (ctx: Context) => {
-      const { id } = ctx.params;
-      const uploadService = strapi.plugin('upload').service('upload');
-      const file = await uploadService.findOne(id);
-      ctx.body = file;
-      return file;
-    },
-
-    // Destroy method for DELETE /files/:id
-    destroy: async (ctx: Context) => {
-      const { id } = ctx.params;
-      const uploadService = strapi.plugin('upload').service('upload');
-      const file = await uploadService.remove(id);
-      ctx.body = file;
-      return file;
-    }
+          // Then convert to WebP (this will use the original path)
+          await processAPIUploadFiles(uploadedFiles, ctx);
+          
+          debugLog('API upload completed:', uploadedFiles);
+          ctx.body = result;
+          return result;
+        } catch (error) {
+          console.error('API upload error:', error);
+          throw error;
+        }
+      },
+    };
   };
 
   // Override upload service to handle format conversion and responsive formats
