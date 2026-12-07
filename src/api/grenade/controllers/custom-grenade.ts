@@ -58,7 +58,10 @@ export default factories.createCoreController('api::grenade.grenade', ({ strapi 
         data: {
           documentId: documentId,
           likes: updatedGrenade.likes,
-          likedBy: updatedGrenade.likedBy || []
+          likedBy: (updatedGrenade.likedBy || []).map(u => ({
+            id: u.id,
+            username: u.username,
+          }))
         }
       };
 
@@ -111,7 +114,10 @@ export default factories.createCoreController('api::grenade.grenade', ({ strapi 
         data: {
           documentId: documentId,
           likes: updatedGrenade.likes,
-          likedBy: updatedGrenade.likedBy || []
+          likedBy: (updatedGrenade.likedBy || []).map(u => ({
+            id: u.id,
+            username: u.username,
+          }))
         }
       };
 
