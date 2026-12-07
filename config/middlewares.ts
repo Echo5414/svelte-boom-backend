@@ -18,10 +18,11 @@ export default [
     name: 'strapi::cors',
     config: {
       origin: [
-        process.env.FRONTEND_URL,
+        process.env.FRONTEND_URL?.replace(/\/$/, ''),
+        'https://nades.app',
         'https://www.nades.app',
         'https://steamcommunity.com',
-        process.env.BACKEND_URL
+        process.env.BACKEND_URL?.replace(/\/$/, '')
       ].filter(Boolean),
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'],

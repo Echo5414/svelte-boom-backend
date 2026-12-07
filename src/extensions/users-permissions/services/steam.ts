@@ -21,7 +21,7 @@ export default ({ strapi }: any) => ({
     
     try {
       const response = await fetch(
-        `http://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002/?key=${STEAM_API_KEY}&steamids=${steamId}`
+        `https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002/?key=${encodeURIComponent(STEAM_API_KEY || '')}&steamids=${encodeURIComponent(steamId)}`
       );
       
       const responseData = await response.json();

@@ -10,14 +10,21 @@ interface SteamProfile {
 const steamService = {
   async getProfile(steamId: string): Promise<SteamProfile> {
     const STEAM_API_KEY = process.env.STEAM_API_KEY;
+    if (!STEAM_API_KEY) {
+      throw new Error('STEAM_API_KEY is not configured');
+    }
     
     try {
       const response = await fetch(
-        `http://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002/?key=${STEAM_API_KEY}&steamids=${steamId}`
+        `https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002/?key=${encodeURIComponent(STEAM_API_KEY)}&steamids=${encodeURIComponent(steamId)}`
       );
+
+      if (!response.ok) {
+        throw new Error(`Steam API responded with status ${response.status}`);
+      }
       
       const data = await response.json();
-      const player = data.response.players[0];
+      const player = data?.response?.players?.[0];
       
       if (!player) {
         throw new Error('Steam profile not found');
