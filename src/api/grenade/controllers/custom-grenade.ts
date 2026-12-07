@@ -9,6 +9,7 @@ interface User {
 interface GrenadeEntity {
   id: number;
   likes?: number;
+  views?: number;
   likedBy?: User[];
   publishedAt?: string;
 }
@@ -24,7 +25,7 @@ export default factories.createCoreController('api::grenade.grenade', ({ strapi 
 
     try {
       const existingGrenade = await strapi.db.query('api::grenade.grenade').findOne({
-        where: { documentId },
+        where: { documentId, publishedAt: { $notNull: true } },
         populate: ['likedBy'],
       }) as GrenadeEntity;
 
@@ -81,7 +82,7 @@ export default factories.createCoreController('api::grenade.grenade', ({ strapi 
 
     try {
       const existingGrenade = await strapi.db.query('api::grenade.grenade').findOne({
-        where: { documentId },
+        where: { documentId, publishedAt: { $notNull: true } },
         populate: ['likedBy'],
       }) as GrenadeEntity;
 
@@ -124,6 +125,44 @@ export default factories.createCoreController('api::grenade.grenade', ({ strapi 
     } catch (error) {
       console.error('Error in unlikeGrenade:', error);
       return ctx.internalServerError('An error occurred while unliking the grenade');
+    }
+  },
+
+  async incrementView(ctx: Context) {
+    const { documentId } = ctx.params;
+
+    if (!documentId || typeof documentId !== 'string' || !/^[a-zA-Z0-9_-]{8,64}$/.test(documentId)) {
+      return ctx.badRequest('Invalid grenade documentId');
+    }
+
+    try {
+      const existingGrenade = await strapi.db.query('api::grenade.grenade').findOne({
+        where: {
+          documentId,
+          publishedAt: { $notNull: true },
+        },
+      }) as GrenadeEntity | null;
+
+      if (!existingGrenade) {
+        return ctx.notFound('Grenade not found');
+      }
+
+      const nextViews = (existingGrenade.views || 0) + 1;
+
+      await strapi.db.query('api::grenade.grenade').update({
+        where: { id: existingGrenade.id },
+        data: { views: nextViews },
+      });
+
+      return {
+        data: {
+          documentId,
+          views: nextViews,
+        },
+      };
+    } catch (error) {
+      console.error('Error in incrementView:', error);
+      return ctx.internalServerError('An error occurred while recording view');
     }
   }
 }));

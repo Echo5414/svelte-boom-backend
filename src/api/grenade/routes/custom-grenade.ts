@@ -23,6 +23,16 @@ export default {
           required: true
         }
       }
+    },
+    {
+      method: 'POST',
+      path: '/grenades/:documentId/view',
+      handler: 'custom-grenade.incrementView',
+      config: {
+        policies: [],
+        middlewares: [],
+        auth: false
+      }
     }
   ]
-}; 
+};
